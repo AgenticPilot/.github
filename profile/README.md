@@ -1,12 +1,126 @@
 # AgenticPilot
 
-AgenticPilot regroupe des boilerplates et un système d'agence IA pensé pour produire des projets web de façon cohérente, observable et reproductible.
+AgenticPilot regroupe des boilerplates et un système d'agence IA pour produire des projets web de façon cohérente, observable et reproductible.
 
-L'idée est simple : partir de bases de code partagées, puis faire travailler des agents IA dans un cadre outillé (tickets, dépôts Git, maquettes, temps, facturation, contrôle qualité), avec un humain qui relit et valide.
+Le principe : des agents IA réalisent le travail dans un cadre outillé, et un humain garde la main sur les décisions importantes.
 
-## Les boilerplates
+## 1. Rôle de l'humain
 
-L'organisation maintient des boilerplates pour plusieurs stacks, alignés sur les mêmes conventions (scripts, cibles Make, Docker, arborescence, CI, documentation).
+L'humain est le point de décision de l'agence. Les agents produisent, proposent et tracent leur travail, mais ils ne valident pas seuls.
+
+- **Définir le besoin** : créer le ticket, préciser le contexte, fixer les priorités.
+- **Arbitrer** : trancher les choix métier, design ou techniques quand il y a plusieurs options.
+- **Relire** : vérifier le code, les maquettes et les livrables avant intégration.
+- **Valider** : décider quand un travail est terminé, livrable ou facturable.
+- **Garder la responsabilité** : les accès sensibles, les décisions finales et la relation client restent côté humain.
+
+## 2. Les agents IA
+
+Les agents sont organisés comme une petite équipe de production. Chaque agent a un rôle précis, des consignes, et rend compte à un responsable (un autre agent ou l'humain).
+
+| Agent | Rôle | Rend compte à |
+|---|---|---|
+| Cadreur | Analyse le ticket, lit le code et la documentation, produit le plan d'exécution | Humain |
+| Dev Front | Implémente les évolutions front-end | Cadreur |
+| Dev Back | Implémente les évolutions back-end | Cadreur |
+| Explorateur | Cartographie les dépôts et prépare le contexte technique | Cadreur |
+| Graphiste | Produit les maquettes | Directeur artistique / Cadreur |
+| Directeur artistique | Porte l'identité visuelle et la cohérence graphique | Cadreur |
+| Gardien | Vérifie les conventions et relit les livrables | Cadreur |
+| Contrôleur visuel | Compare le rendu réel à la maquette | Gardien |
+| Intendant | Suit les coûts, les temps et la rentabilité | Cadreur |
+
+Les décisions techniques s'appuient sur des référentiels officiels (par exemple RGAA, WCAG, ASVS, RGESN, PSR) plutôt que sur des habitudes implicites.
+
+## 3. Les services auto-hébergés
+
+Les services sont des applications auto-hébergées (Docker), avec inscriptions publiques fermées par défaut. Ils fournissent aux agents un environnement de travail concret et traçable.
+
+| Service | Rôle | Utilisé pour |
+|---|---|---|
+| Teable | Tickets | Créer, suivre et qualifier les demandes |
+| Paperclip | Orchestration | Porter les tâches, consignes, mémoire et runs des agents |
+| Forgejo | Forge Git | Héberger les dépôts, branches et pull requests |
+| Penpot | Maquettage | Produire et consulter les maquettes |
+| Kimai | Temps | Suivre le temps humain et le temps des agents |
+| Dolibarr | Gestion commerciale | Produire les devis et factures |
+| Mailpit | Courriel local | Tester les emails sans envoi réel vers l'extérieur |
+| GlitchTip | Erreurs | Remonter les erreurs applicatives |
+| Matomo | Audience | Mesurer l'audience des sites/preprods |
+| Préprod | Validation | Tester un site avant mise en production |
+| Mattermost | Messagerie | Échanger et recevoir des alertes |
+| Docmost | Documentation | Centraliser la documentation |
+| n8n | Automatisation | Relier des outils par des flux automatisés |
+| Onyx | Recherche interne | Interroger les sources de l'agence (RAG) |
+| Storybook | Composants UI | Consulter la bibliothèque de composants |
+| Lighthouse CI | Qualité web | Suivre les audits Lighthouse |
+| Tolgee | Traduction | Gérer les traductions |
+| Documenso | Signature | Signer devis et contrats |
+| Formbricks | Formulaires | Créer des formulaires et enquêtes |
+| Open WebUI (`ia-locale`) | IA locale | Discuter avec des modèles locaux |
+| code-server | IDE web | Ouvrir VS Code dans le navigateur |
+
+## 4. Flux de travail (graphique)
+
+```mermaid
+flowchart TB
+    H[Humain\nCrée le besoin, arbitre, relit, valide]
+
+    T[Teable\nTicket de demande]
+    P[Paperclip\nTâche agent]
+    C[Cadreur\nAnalyse le besoin et fait le plan]
+
+    subgraph REALISATION[Agents de réalisation]
+        D[Dev Front / Dev Back\nCode et PR]
+        G[Graphiste / DA\nMaquette]
+        E[Explorateur\nContexte dépôt]
+    end
+
+    subgraph CONTROLE[Agents de contrôle]
+        Q[Gardien / Contrôleur visuel\nVérifie qualité et conformité]
+    end
+
+    subgraph SERVICES[Services utilisés pendant le travail]
+        F[Forgejo\nDépôt Git]
+        M[Penpot\nMaquette]
+        K[Kimai\nTemps]
+        B[Dolibarr\nDevis / facture]
+        O[GlitchTip / Matomo / Préprod\nQualité et validation]
+    end
+
+    H -->|1. Crée et assigne| T
+    T -->|2. Aiguillage| P
+    P -->|3. Prise en charge| C
+    C --> D
+    C --> G
+    C --> E
+    D --> F
+    G --> M
+    D --> Q
+    G --> Q
+    Q -->|4. Corrections si besoin| D
+    Q -->|5. Prêt pour validation| H
+    H -->|6. Valide| K
+    K --> B
+    B -->|7. Devis / facture| H
+    O -. signaux qualité .-> Q
+```
+
+Résumé du flux :
+
+1. L'humain crée et assigne une demande.
+2. Le ticket devient une tâche agent avec son contexte.
+3. Le Cadreur analyse et répartit le travail.
+4. Les agents réalisent (code, maquette, analyse).
+5. Les agents de contrôle vérifient le résultat.
+6. L'humain valide.
+7. Le temps et la facturation sont tracés.
+
+## 5. Boilerplates et outils
+
+### Boilerplates
+
+Les boilerplates sont les bases de code utilisées pour démarrer les projets. Ils partagent les mêmes conventions pour éviter les divergences.
 
 | Dépôt | Rôle |
 |---|---|
@@ -21,146 +135,27 @@ L'organisation maintient des boilerplates pour plusieurs stacks, alignés sur le
 | `boilerplates-ui` | Bibliothèque de composants UI commune |
 | `boilerplates-commun` | Éléments partagés entre boilerplates |
 
-Objectif : éviter les divergences entre projets. Quand un composant, un utilitaire, une règle ou une convention devient réutilisable, il est promu dans le dépôt de référence puis répercuté sur les boilerplates concernés.
+### Outils de l'agence
 
-## L'agence
+Les agents n'utilisent pas les services "à la main" : ils passent par des commandes stables, versionnées dans le dépôt `agence`.
 
-Le dépôt `agence` est le cœur opérationnel. C'est une agence fictive complète, mais fonctionnelle : elle fournit l'environnement dans lequel des agents IA travaillent comme une petite équipe de production.
-
-Elle rassemble :
-
-- des **services auto-hébergés** (gestion de tickets, suivi du temps, forge Git, maquettes, facturation, messagerie, observabilité, documentation) ;
-- des **commandes** qui donnent aux agents une interface stable vers ces services ;
-- des **données de démonstration** fictives ;
-- une **organisation Paperclip** (agents, consignes, règles, mémoire, routines) ;
-- un outillage de **maquettage** (maquettes décrites en Python et poussées dans Penpot).
-
-### Flux de travail
-
-Le flux ci-dessous montre comment une demande circule entre l'humain, les agents et les services auto-hébergés.
-
-```mermaid
-flowchart TD
-    HUMAIN[Humain\nrelit, arbitre, valide]
-
-    subgraph DEMANDE[Demande et pilotage]
-        TEABLE[Teable\ntickets]
-        AIG[Aiguillage\nsynchronisation ticket / tâche]
-        PAPERCLIP[Paperclip\ntâches et agents]
-    end
-
-    subgraph PRODUCTION[Production par les agents IA]
-        CAD[Cadreur\nanalyse et plan]
-        DEV[Dev Front / Dev Back\nimplémentation]
-        DESIGN[Graphiste / Directeur artistique\nmaquette et identité]
-        EXPLO[Explorateur\ncarte du dépôt]
-        CTRL[Gardien / Contrôleur visuel\nrelecture et contrôle]
-        INT[Intendant\ncoûts et suivi]
-    end
-
-    subgraph OUTILS[Services auto-hébergés utilisés]
-        FORGEJO[Forgejo\ndépôts Git et PR]
-        PENPOT[Penpot\nmaquettes]
-        KIMAI[Kimai\ntemps]
-        DOLIBARR[Dolibarr\ndevis et factures]
-        MAILPIT[Mailpit\ncourriels locaux]
-        OBS[Matomo / GlitchTip\nmesure et erreurs]
-        PREPROD[Préprod\nvalidation visuelle]
-    end
-
-    HUMAIN -->|crée / assigne un ticket| TEABLE
-    TEABLE --> AIG
-    AIG -->|crée la tâche et le contexte| PAPERCLIP
-    PAPERCLIP --> CAD
-
-    CAD --> DEV
-    CAD --> DESIGN
-    CAD --> EXPLO
-    CAD --> INT
-
-    DEV -->|code, commits, PR| FORGEJO
-    DESIGN -->|maquettes| PENPOT
-    DEV -->|déploiement de test| PREPROD
-    EXPLO -->|contexte technique| CAD
-    INT -->|suivi des coûts| KIMAI
-
-    DEV --> CTRL
-    DESIGN --> CTRL
-    CTRL -->|écart à corriger| DEV
-    CTRL -->|prêt pour validation| HUMAIN
-
-    HUMAIN -->|valide| TEABLE
-    TEABLE -->|temps saisis / runs agents| KIMAI
-    KIMAI -->|base de facturation| DOLIBARR
-    DOLIBARR -->|devis / facture| HUMAIN
-
-    MAILPIT -.->|notifications locales| PRODUCTION
-    OBS -.->|signaux qualité| CTRL
-```
-
-Lecture du flux :
-
-1. **Demande** : l'humain crée ou assigne un ticket dans Teable.
-2. **Aiguillage** : le ticket est transformé en tâche Paperclip, avec le contexte du dépôt concerné.
-3. **Cadrage** : le Cadreur analyse le besoin, lit le code et les référentiels, puis produit un plan.
-4. **Réalisation** : les agents spécialisés produisent les livrables (code dans Forgejo, maquettes dans Penpot, analyse, suivi).
-5. **Contrôle** : le Gardien vérifie les conventions ; le Contrôleur Visuel compare le rendu à la maquette.
-6. **Validation humaine** : l'humain relit, arbitre et valide. Rien n'est considéré comme livré sans cette étape.
-7. **Suivi** : les temps remontent dans Kimai, puis servent de base aux devis et factures dans Dolibarr.
-
-### Services auto-hébergés
-
-Tous les services sont auto-hébergés (Docker), exposés de manière contrôlée, avec inscriptions publiques fermées par défaut. Ils forment l'environnement de travail des agents.
-
-| Service | Rôle dans le flux | Ce qu'il apporte |
-|---|---|---|
-| Teable | Point d'entrée des demandes | Tickets de production, statut, liens vers PR/maquettes/temps |
-| Paperclip | Orchestration des agents | Tâches, consignes, mémoire, routines, suivi des runs |
-| Forgejo | Production de code | Dépôts Git des projets, forks des modèles, pull requests |
-| Penpot | Production visuelle | Maquettes et prototypes, source de vérité pour le contrôle visuel |
-| Kimai | Suivi du temps | Temps humain et temps agent (runs convertis en entrées de temps) |
-| Dolibarr | Gestion commerciale | Brouillons de devis et factures à partir du cadrage et du temps réel |
-| Mailpit | Courriel local | Boîtes mail de test des agents, aucun envoi vers l'extérieur |
-| Matomo | Mesure d'audience | Statistiques des sites/preprods quand c'est pertinent |
-| GlitchTip | Suivi d'erreurs | Collecte des erreurs applicatives (compatible Sentry) |
-| Préprods | Validation | Environnements de test des sites clients, protégés par mot de passe |
-| Mattermost | Communication | Messagerie d'équipe et alertes |
-| Docmost | Documentation | Wiki et documentation interne |
-| n8n | Automatisation | Flux automatisés entre outils |
-| Onyx | Recherche interne | Assistant RAG branché sur les sources de l'agence |
-| Storybook | UI | Catalogue des composants de `boilerplates-ui` |
-| Lighthouse CI | Qualité web | Historique des audits Lighthouse |
-| Tolgee | Traduction | Gestion des traductions des sites |
-| Documenso | Signature | Signature électronique des devis et contrats |
-| Formbricks | Formulaires | Formulaires et enquêtes |
-| Open WebUI (`ia-locale`) | IA locale | Interface de discussion avec des modèles locaux |
-| Laya | Décision | API de classification/routage de texte |
-| code-server | Développement | VS Code dans le navigateur |
-
-Certains services sont permanents (par exemple Forgejo, Mailpit, Paperclip, Teable, surveillance/préprods) car ils portent des minuteurs ou des tâches planifiées. Les autres peuvent être démarrés à la demande et s'arrêter après inactivité.
-
-### Une équipe d'agents, avec un humain au bout
-
-L'organisation « Agence » s'appuie sur des rôles spécialisés et une chaîne de relecture. L'humain reste responsable de la validation finale.
-
-| Agent | Rôle principal |
+| Commande | Rôle |
 |---|---|
-| Cadreur | Analyse le ticket, lit le code et la documentation, produit le plan d'exécution |
-| Dev Front | Implémente les évolutions front-end |
-| Dev Back | Implémente les évolutions back-end |
-| Explorateur | Cartographie les dépôts et prépare le contexte |
-| Gardien | Vérifie les conventions et relit les livrables |
-| Contrôleur Visuel | Compare le rendu à la maquette |
-| Directeur Artistique | Porte l'identité et la cohérence visuelle |
-| Graphiste | Produit les maquettes Penpot |
-| Intendant | Suit les coûts et la rentabilité |
-
-Les décisions techniques s'appuient sur des référentiels officiels (par exemple RGAA, WCAG, ASVS, RGESN, PSR) plutôt que sur des habitudes implicites.
+| `ticket` | Lire et mettre à jour les tickets |
+| `temps` | Démarrer/arrêter le suivi du temps |
+| `aiguillage` | Transformer un ticket en tâche agent et synchroniser les états |
+| `maquette` | Gérer les maquettes liées à un ticket |
+| `referentiel` | Citer une règle officielle (RGAA, WCAG, ASVS, RGESN, PSR, etc.) |
+| `carte-depot` | Résumer la structure d'un dépôt avant intervention |
+| `audit-auto` | Lancer les contrôles automatiques d'un dépôt |
+| `capture-ecarts` | Comparer un rendu écran à la maquette |
+| `devis` / `facture` | Produire les brouillons commerciaux à partir du réel |
+| `client` / `preprod` | Préparer un client et ses environnements de préproduction |
 
 ### Principes
 
 - **Humain dans la boucle** : les agents produisent, l'humain valide.
+- **Traçabilité** : ticket, tâche, code, temps et facturation restent liés.
 - **Données fictives** : l'agence de démonstration n'embarque pas de données réelles.
 - **Secrets hors dépôt** : les secrets restent en local, jamais versionnés.
-- **Outils auto-hébergés** : l'environnement est reproductible et maîtrisé.
-- **Homogénéité** : les mêmes conventions s'appliquent d'un dépôt à l'autre.
+- **Auto-hébergement** : l'environnement est reproductible et maîtrisé.
